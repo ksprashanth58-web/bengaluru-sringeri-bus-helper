@@ -8,7 +8,8 @@ from __future__ import annotations
 
 import argparse
 import json
-from dataclasses import asdict, dataclass
+import os
+from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 
 DEFAULT_CHECKLIST = [
@@ -100,6 +101,27 @@ class Trip:
         )
 
 
+def save_trip(path: str, summary: dict) -> int:
+    """Append a trip summary to a JSON file, creating it if needed.
+
+    Returns the total number of saved trips.
+    """
+    trips = []
+    if os.path.exists(path):
+        with open(path, encoding="utf-8") as handle:
+            trips = json.load(handle)
+    trips.append(summary)
+    trips.sort(key=lambda item: item["departure"])
+    with open(path, "w", encoding="utf-8") as handle:
+        json.dump(trips, handle, indent=2)
+    return len(trips)
+
+
+def load_trips(path: str) -> list:
+    with open(path, encoding="utf-8") as handle:
+        return json.load(handle)
+
+
 def _parse_time(value: str) -> time:
     return datetime.strptime(value, "%H:%M").time()
 
@@ -119,7 +141,22 @@ def main() -> None:
     plan.add_argument("--buffer-minutes", type=int, default=60)
     plan.add_argument("--ics", help="Also write a calendar file to this path")
     plan.add_argument("--json", action="store_true", help="Print JSON instead of text")
+    plan.add_argument("--save", metavar="FILE",
+                      help="Append this trip to a JSON file of saved trips")
+    plan.add_argument("--return-date", help="Return departure date, YYYY-MM-DD")
+    plan.add_argument("--return-departure", help="Return departure time, HH:MM (24h)")
+    plan.add_argument("--return-arrival", help="Return arrival time, HH:MM (24h)")
+    plan.add_argument("--return-boarding", default="", help="Return boarding point")
+    plan.add_argument("--return-seat", default="")
+    listing = sub.add_parser("list", help="List saved trips")
+    listing.add_argument("--file", required=True, help="JSON file written by --save")
     args = parser.parse_args()
+
+    if args.command == "list":
+        for item in load_trips(args.file):
+            print(f"{item['departure'].replace('T', ' ')}  {item['route']}"
+                  f"  ({item['duration']})  leave by {item['leave_by'][11:]}")
+        return
 
     trip = Trip(
         origin=args.origin,
@@ -133,6 +170,27 @@ def main() -> None:
         buffer_minutes=args.buffer_minutes,
     )
     summary = trip.summary()
+
+    return_trip = None
+    if args.return_date and args.return_departure and args.return_arrival:
+        return_trip = Trip(
+            origin=args.destination,
+            destination=args.origin,
+            travel_date=date.fromisoformat(args.return_date),
+            departure=_parse_time(args.return_departure),
+            arrival=_parse_time(args.return_arrival),
+            boarding_point=args.return_boarding,
+            operator=args.operator,
+            seat=args.return_seat,
+            buffer_minutes=args.buffer_minutes,
+        )
+        summary["return"] = return_trip.summary()
+
+    if args.save:
+        count = save_trip(args.save, summary)
+        if return_trip is not None:
+            count = save_trip(args.save, return_trip.summary())
+        summary["saved_trips_total"] = count
 
     if args.ics:
         with open(args.ics, "w", encoding="utf-8", newline="") as handle:
@@ -150,6 +208,13 @@ def main() -> None:
         print(f"  Bus     : {trip.operator}  Seat: {trip.seat}".rstrip())
     print(f"  Leave by: {summary['leave_by'].replace('T', ' ')}"
           f"  ({trip.buffer_minutes} min before departure)")
+    if return_trip is not None:
+        ret = return_trip.summary()
+        print(f"\nReturn: {ret['route']}")
+        print(f"  Departs : {ret['departure'].replace('T', ' ')}"
+              + (f" from {return_trip.boarding_point}" if return_trip.boarding_point else ""))
+        print(f"  Arrives : {ret['arrival'].replace('T', ' ')}  ({ret['duration']})")
+        print(f"  Leave by: {ret['leave_by'].replace('T', ' ')}")
     print("\nChecklist:")
     for item in DEFAULT_CHECKLIST:
         print(f"  [ ] {item}")
