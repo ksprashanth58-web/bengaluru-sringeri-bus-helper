@@ -43,6 +43,11 @@ packing checklist. Add `--ics trip.ics` to also write a calendar file, and
   toiletries, change of clothes).
 - **Calendar export** — writes a standard `.ics` file for the journey.
 - **JSON output** — for scripting or building a small front end on top.
+- **Round trips** — plan the return journey in the same command with
+  `--return-date`, `--return-departure` and `--return-arrival`.
+- **Saved trips** — `--save trips.json` keeps a local history of your
+  journeys; `python3 src/trip.py list --file trips.json` shows them in
+  date order, handy for regular travellers.
 
 ## Run the tests
 
