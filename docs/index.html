@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bengaluru–Sringeri Bus Travel Helper</title>
+<style>
+  body { font-family: system-ui, -apple-system, sans-serif; margin: 0; background: #f6f3ec; color: #1d2a26; }
+  main { max-width: 560px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 1.6rem; line-height: 1.2; }
+  .sub { color: #5a6a63; }
+  form, .result { background: #fff; border-radius: 16px; padding: 20px; box-shadow: 0 2px 12px rgba(0,0,0,.06); margin-top: 20px; }
+  label { display: block; font-weight: 600; margin: 14px 0 6px; font-size: .95rem; }
+  input, select { width: 100%; box-sizing: border-box; padding: 12px; border: 1px solid #cfd8d2; border-radius: 10px; font-size: 1rem; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  button { width: 100%; margin-top: 20px; padding: 14px; border: 0; border-radius: 12px; background: #0e6e5c; color: #fff; font-size: 1.05rem; font-weight: 700; cursor: pointer; }
+  .result { display: none; }
+  .big { font-size: 1.25rem; font-weight: 800; color: #0e6e5c; }
+  li { margin: 6px 0; }
+  footer { margin-top: 24px; color: #5a6a63; font-size: .9rem; }
+  a { color: #0e6e5c; }
+</style>
+</head>
+<body>
+<main>
+  <h1>🚌 Bengaluru–Sringeri Bus Travel Helper</h1>
+  <p class="sub">Travelling overnight by bus between Bengaluru and Sringeri?
+  Enter your booking details and get your leave-by time and a packing checklist.
+  Everything stays on your phone — nothing is sent anywhere.</p>
+
+  <form id="trip-form">
+    <div class="row">
+      <div>
+        <label for="from">From</label>
+        <select id="from"><option>Bengaluru</option><option>Sringeri</option></select>
+      </div>
+      <div>
+        <label for="to">To</label>
+        <select id="to"><option>Sringeri</option><option>Bengaluru</option></select>
+      </div>
+    </div>
+    <label for="date">Travel date</label>
+    <input type="date" id="date" required>
+    <div class="row">
+      <div>
+        <label for="departure">Bus departure time</label>
+        <input type="time" id="departure" required>
+      </div>
+      <div>
+        <label for="arrival">Arrival time</label>
+        <input type="time" id="arrival" required>
+      </div>
+    </div>
+    <label for="boarding">Boarding point (optional)</label>
+    <input type="text" id="boarding" placeholder="e.g. Majestic, Anand Rao Circle">
+    <label for="buffer">Reach boarding point how early?</label>
+    <select id="buffer">
+      <option value="30">30 minutes before</option>
+      <option value="45">45 minutes before</option>
+      <option value="60" selected>1 hour before</option>
+      <option value="90">1.5 hours before</option>
+    </select>
+    <button type="submit">Plan my trip</button>
+  </form>
+
+  <section class="result" id="result" aria-live="polite"></section>
+
+  <footer>
+    Free and open source, made by a regular traveller on this route.
+    <a href="https://github.com/ksprashanth58-web/bengaluru-sringeri-bus-helper">See the project on GitHub</a>
+    to suggest improvements or report a problem.
+  </footer>
+</main>
+<script>
+  const checklist = [
+    "Government ID used for the booking",
+    "Booking confirmation SMS or email (saved offline)",
+    "Water bottle",
+    "Light jacket or shawl (overnight buses get cold)",
+    "Phone charger and power bank",
+    "Toiletries and a change of clothes for the morning arrival",
+    "Small cash for autos and early-morning tea",
+    "Any medicines you take daily"
+  ];
+  const fmt = d => d.toLocaleString("en-IN", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+  document.getElementById("trip-form").addEventListener("submit", e => {
+    e.preventDefault();
+    const from = document.getElementById("from").value;
+    const to = document.getElementById("to").value;
+    const date = document.getElementById("date").value;
+    const dep = new Date(date + "T" + document.getElementById("departure").value);
+    let arr = new Date(date + "T" + document.getElementById("arrival").value);
+    if (arr <= dep) arr = new Date(arr.getTime() + 24 * 60 * 60 * 1000);
+    const buffer = Number(document.getElementById("buffer").value);
+    const leaveBy = new Date(dep.getTime() - buffer * 60 * 1000);
+    const mins = Math.round((arr - dep) / 60000);
+    const duration = Math.floor(mins / 60) + "h " + String(mins % 60).padStart(2, "0") + "m";
+    const boarding = document.getElementById("boarding").value.trim();
+    const box = document.getElementById("result");
+    box.style.display = "block";
+    box.innerHTML =
+      "<p class='big'>" + from + " → " + to + "</p>" +
+      "<p><strong>Leave by:</strong> " + fmt(leaveBy) + (boarding ? " to reach " + boarding : "") + "</p>" +
+      "<p><strong>Bus departs:</strong> " + fmt(dep) + "<br>" +
+      "<strong>Arrives:</strong> " + fmt(arr) + " (" + duration + " journey)</p>" +
+      "<p><strong>Packing checklist</strong></p><ul>" +
+      checklist.map(i => "<li>" + i + "</li>").join("") + "</ul>";
+    box.scrollIntoView({ behavior: "smooth" });
+  });
+</script>
+</body>
+</html>
