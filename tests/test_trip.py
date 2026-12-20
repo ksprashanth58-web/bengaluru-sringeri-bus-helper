@@ -50,3 +50,16 @@ class TripTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SaveTripTests(unittest.TestCase):
+    def test_save_and_load_round_trip(self):
+        import tempfile, os
+        from trip import load_trips, save_trip
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "trips.json")
+            self.assertEqual(save_trip(path, make_trip().summary()), 1)
+            self.assertEqual(save_trip(path, make_trip().summary()), 2)
+            trips = load_trips(path)
+            self.assertEqual(len(trips), 2)
+            self.assertEqual(trips[0]["route"], "Bengaluru -> Sringeri")
