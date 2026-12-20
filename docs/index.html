@@ -116,7 +116,8 @@
       "<strong>Arrives:</strong> " + fmt(arr) + " (" + duration + " journey)</p>" +
       "<p><strong>Packing checklist</strong></p><ul>" +
       checklist.map(i => "<li>" + i + "</li>").join("") + "</ul>" +
-      "<button type='button' id='cal-btn'>Add to my calendar</button>" +
+      "<button type='button' id='cal-btn'>Add to my calendar (with leave-by reminder)</button>" +
+      "<button type='button' id='wa-btn' style='background:#25d366;color:#08351f'>Send this plan to myself on WhatsApp</button>" +
       "<p style='text-align:center'><a target='_blank' rel='noopener' href='https://wa.me/?text=" +
       encodeURIComponent("Planning a Bengaluru-Sringeri bus trip? This free page gives your leave-by time and packing checklist: https://ksprashanth58-web.github.io/bengaluru-sringeri-bus-helper/") +
       "'>Share this page on WhatsApp</a></p>";
@@ -128,12 +129,22 @@
         "SUMMARY:Bus: " + from + " to " + to,
         "DESCRIPTION:Leave by " + fmt(leaveBy) + (boarding ? " to reach " + boarding : ""),
         "LOCATION:" + (boarding || from),
+        "BEGIN:VALARM","ACTION:DISPLAY",
+        "DESCRIPTION:Leave now for your bus boarding point",
+        "TRIGGER:-PT" + buffer + "M","END:VALARM",
         "END:VEVENT","END:VCALENDAR"].join("\r\n");
       const a = document.createElement("a");
       a.href = URL.createObjectURL(new Blob([ics], { type: "text/calendar" }));
       a.download = "bus-trip.ics";
       a.click();
       URL.revokeObjectURL(a.href);
+    });
+    document.getElementById("wa-btn").addEventListener("click", () => {
+      const text = "🚌 My bus trip: " + from + " → " + to +
+        "\nLeave by: " + fmt(leaveBy) + (boarding ? " to reach " + boarding : "") +
+        "\nBus departs: " + fmt(dep) + "\nArrives: " + fmt(arr) +
+        "\n\nPacking checklist:\n" + checklist.map(i => "• " + i).join("\n");
+      window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank");
     });
     box.scrollIntoView({ behavior: "smooth" });
   });
